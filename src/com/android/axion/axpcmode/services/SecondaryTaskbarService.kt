@@ -29,6 +29,7 @@ import com.android.axion.axpcmode.ui.MousePadFloatingButton
 import com.android.axion.axpcmode.ui.PcModeLauncherViewModel
 import com.android.axion.axpcmode.ui.QuickSettingsViewModel
 import com.android.axion.axpcmode.utils.AppInfo
+import com.android.axion.axpcmode.utils.TaskbarConstants
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.launch
@@ -51,6 +52,13 @@ class SecondaryTaskbarService : Hilt_SecondaryTaskbarService() {
         fun stop(context: Context) {
             val intent = Intent(context, SecondaryTaskbarService::class.java).apply {
                 action = ACTION_STOP
+            }
+            context.startService(intent)
+        }
+
+        fun show(context: Context) {
+            val intent = Intent(context, SecondaryTaskbarService::class.java).apply {
+                action = TaskbarConstants.ACTION_SHOW
             }
             context.startService(intent)
         }

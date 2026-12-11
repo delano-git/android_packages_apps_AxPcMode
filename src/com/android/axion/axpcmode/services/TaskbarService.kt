@@ -46,6 +46,13 @@ class TaskbarService : Hilt_TaskbarService() {
             }
             context.startService(intent)
         }
+
+        fun show(context: Context) {
+            val intent = Intent(context, TaskbarService::class.java).apply {
+                action = TaskbarConstants.ACTION_SHOW
+            }
+            context.startService(intent)
+        }
     }
 
     override val tag = "TaskbarService"

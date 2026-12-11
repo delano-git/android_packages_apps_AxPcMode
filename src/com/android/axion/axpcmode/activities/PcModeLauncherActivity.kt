@@ -219,6 +219,7 @@ class PcModeLauncherActivity : Hilt_PcModeLauncherActivity() {
     override fun onResume() {
         super.onResume()
         window.decorView.post { hideSystemBars() }
+        TaskbarService.show(this)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

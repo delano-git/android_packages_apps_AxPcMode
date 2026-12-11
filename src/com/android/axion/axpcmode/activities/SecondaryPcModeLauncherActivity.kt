@@ -82,6 +82,11 @@ class SecondaryPcModeLauncherActivity : Hilt_SecondaryPcModeLauncherActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (!isFinishing) SecondaryTaskbarService.show(this)
+    }
+
     override fun onDestroy() {
         notificationHelper?.unregister()
         super.onDestroy()
