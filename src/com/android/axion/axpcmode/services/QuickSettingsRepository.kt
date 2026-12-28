@@ -99,7 +99,7 @@ class QuickSettingsRepository(
     private val _availableTiles = MutableStateFlow<List<AvailableTileData>>(emptyList())
     val availableTiles = _availableTiles.asStateFlow()
 
-    private var savedSpecs = supportedOnly(platformRepo.getSavedTileSpecs())
+    private var savedSpecs = platformRepo.getSavedTileSpecs()
     private val tileCollectorJobs = mutableListOf<Job>()
     private var panelVisible = false
     private var refreshJob: Job? = null
@@ -223,11 +223,6 @@ class QuickSettingsRepository(
 
     fun clickTile(spec: String) {
         platformRepo.toggle(spec)
-    }
-
-    private fun supportedOnly(specs: List<String>): List<String> {
-        val supported = platformRepo.getSupportedFeatures().toSet()
-        return if (supported.isEmpty()) specs else specs.filter { it in supported }
     }
 
     fun onEditModeEntered() {
