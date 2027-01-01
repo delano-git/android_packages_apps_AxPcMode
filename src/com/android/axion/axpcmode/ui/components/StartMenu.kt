@@ -35,10 +35,14 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -69,6 +73,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -88,8 +93,9 @@ fun StartMenu(
     onAddToDesktop: (AppInfo) -> Unit,
     onRemoveFromDesktop: (AppInfo) -> Unit,
     onAddToTaskbar: (AppInfo) -> Unit,
+    onDismiss: () -> Unit,
     onExitPcMode: () -> Unit,
-    maxGridHeight: Dp = 400.dp,
+    height: Dp,
     modifier: Modifier = Modifier,
 ) {
     var searchQuery by remember { mutableStateOf("") }
@@ -112,72 +118,18 @@ fun StartMenu(
         } catch (e: Exception) {}
     }
 
-    val configuration = LocalConfiguration.current
-    val liveScreenHeight = configuration.screenHeightDp.dp
-    val panelChromeHeight = 196.dp
-    val screenSafeGridHeight = (liveScreenHeight - panelChromeHeight).coerceAtLeast(160.dp)
-    val effectiveMaxGridHeight = minOf(maxGridHeight, screenSafeGridHeight)
+    val gridState = rememberLazyGridState()
+    LaunchedEffect(searchQuery) { gridState.scrollToItem(0) }
 
     Surface(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-        shape = MaterialTheme.shapes.extraLarge,
+        modifier = modifier.fillMaxWidth().height(height),
+        shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
         shadowElevation = 8.dp,
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val cellWidth = 80.dp
-                val cellSpacing = 8.dp
-                val chunkSize = ((maxWidth + cellSpacing) / (cellWidth + cellSpacing))
-                    .toInt()
-                    .coerceIn(4, 10)
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = effectiveMaxGridHeight)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    val chunkedApps = filteredApps.chunked(chunkSize)
-
-                    chunkedApps.forEach { rowApps ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(cellSpacing),
-                        ) {
-                            rowApps.forEach { app ->
-                                Box(
-                                    modifier = Modifier.weight(1f),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    val isPinned = pinnedApps.any { it.packageName == app.packageName }
-                                    val isOnDesktop = desktopApps.any { it.packageName == app.packageName }
-                                    StartMenuAppItem(
-                                        app = app,
-                                        isPinned = isPinned,
-                                        isOnDesktop = isOnDesktop,
-                                        onClick = { onAppClick(app) },
-                                        onAddToDesktop = { onAddToDesktop(app) },
-                                        onRemoveFromDesktop = { onRemoveFromDesktop(app) },
-                                        onAddToTaskbar = { onAddToTaskbar(app) },
-                                    )
-                                }
-                            }
-                            repeat(chunkSize - rowApps.size) {
-                                Spacer(modifier = Modifier.weight(1f))
-                            }
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
+        Column(modifier = Modifier.fillMaxSize().padding(top = 24.dp)) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -189,7 +141,7 @@ fun StartMenu(
                         Text(
                             stringResource(R.string.search_apps_hint),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyLarge,
                         )
                     },
                     leadingIcon = {
@@ -197,34 +149,11 @@ fun StartMenu(
                             Icons.Default.Search,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(22.dp),
                         )
                     },
-                    trailingIcon = {
-                        Box(
-                            modifier =
-                                Modifier.size(28.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (userIcon != null) {
-                                Image(
-                                    bitmap = userIcon!!.asImageBitmap(),
-                                    contentDescription = userName,
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop,
-                                )
-                            } else {
-                                Text(
-                                    text = userName.firstOrNull()?.toString()?.uppercase() ?: "U",
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    style = MaterialTheme.typography.labelSmall,
-                                )
-                            }
-                        }
-                    },
-                    shape = MaterialTheme.shapes.extraLarge,
+                    trailingIcon = { UserAvatar(userName = userName, userIcon = userIcon) },
+                    shape = CircleShape,
                     colors =
                         TextFieldDefaults.colors(
                             focusedIndicatorColor = Color.Transparent,
@@ -237,34 +166,95 @@ fun StartMenu(
                             unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
                         ),
                     singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyMedium,
+                    textStyle = MaterialTheme.typography.bodyLarge,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+                    keyboardActions =
+                        KeyboardActions(
+                            onGo = {
+                                if (searchQuery.isNotBlank()) {
+                                    filteredApps.firstOrNull()?.let(onAppClick)
+                                }
+                            }
+                        ),
                 )
 
-                val powerInteractionSource = remember { MutableInteractionSource() }
-                val powerPressed by powerInteractionSource.collectIsPressedAsState()
-                val powerScale by
-                    animateFloatAsState(if (powerPressed) 0.9f else 1f, label = "power_scale")
-
-                FilledIconButton(
-                    onClick = onExitPcMode,
-                    modifier =
-                        Modifier.size(40.dp).graphicsLayer {
-                            scaleX = powerScale
-                            scaleY = powerScale
-                        },
-                    colors =
-                        IconButtonDefaults.filledIconButtonColors(
-                            containerColor = Color.Red,
-                            contentColor = Color.White,
-                        ),
-                ) {
+                FilledTonalIconButton(onClick = onExitPcMode, modifier = Modifier.size(48.dp)) {
                     Icon(
                         Icons.Filled.DesktopAccessDisabled,
-                        "Exit PC Mode",
+                        contentDescription = stringResource(R.string.exit_pc_mode),
                         modifier = Modifier.size(22.dp),
                     )
                 }
             }
+
+            if (filteredApps.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        stringResource(R.string.search_no_results),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            } else {
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                    val columns = (maxWidth / 100.dp).toInt().coerceIn(3, 6)
+
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(columns),
+                        state = gridState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding =
+                            PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(
+                            items = filteredApps,
+                            key = { "${it.packageName}/${it.className}" },
+                        ) { app ->
+                            StartMenuAppItem(
+                                app = app,
+                                isPinned = pinnedApps.any { it.packageName == app.packageName },
+                                isOnDesktop =
+                                    desktopApps.any { it.packageName == app.packageName },
+                                onClick = { onAppClick(app) },
+                                onAddToDesktop = { onAddToDesktop(app) },
+                                onRemoveFromDesktop = { onRemoveFromDesktop(app) },
+                                onAddToTaskbar = { onAddToTaskbar(app) },
+                                onDismiss = onDismiss,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UserAvatar(userName: String, userIcon: Bitmap?) {
+    Box(
+        modifier =
+            Modifier.size(32.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (userIcon != null) {
+            Image(
+                bitmap = userIcon.asImageBitmap(),
+                contentDescription = userName,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
+        } else {
+            Text(
+                text = userName.firstOrNull()?.toString()?.uppercase() ?: "U",
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.labelMedium,
+            )
         }
     }
 }
@@ -279,6 +269,7 @@ fun StartMenuAppItem(
     onAddToDesktop: () -> Unit,
     onRemoveFromDesktop: () -> Unit,
     onAddToTaskbar: () -> Unit,
+    onDismiss: () -> Unit,
 ) {
     val appIconBitmap = remember(app) { app.icon.toBitmap().asImageBitmap() }
     val context = LocalContext.current
@@ -328,6 +319,7 @@ fun StartMenuAppItem(
                         icon = Icons.Filled.Fullscreen,
                     ) {
                         AppUtils.launchAppInFreeform(context, app.packageName, app.className, targetDisplayId)
+                        onDismiss()
                     },
                     ContextMenuAction(
                         label = if (isOnDesktop) strRemoveFromDesktop else strAddToDesktop,
@@ -386,8 +378,8 @@ fun StartMenuAppItem(
                 interactionSource = interactionSource,
                 indication = null,
             )
-            .padding(4.dp)
-            .width(72.dp),
+            .padding(vertical = 8.dp, horizontal = 4.dp)
+            .fillMaxWidth(),
     ) {
         Box(
             contentAlignment = Alignment.Center,
@@ -397,7 +389,8 @@ fun StartMenuAppItem(
                 val anchorY = if (isBottomHalf) pos.y else pos.y + coords.size.height
                 iconCenterLocal = Offset(anchorX, anchorY)
                 val screenHeight = configuration.screenHeightDp.coerceAtLeast(1)
-                isBottomHalf = with(density) { pos.y.toDp() > (screenHeight / 2).dp }
+                isBottomHalf =
+                    with(density) { (pos.y + windowOffset.y).toDp() > (screenHeight / 2).dp }
             },
         ) {
             Image(

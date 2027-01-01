@@ -64,6 +64,7 @@ import com.android.axion.axpcmode.R
 fun TaskbarIcon(
     app: AppInfo,
     isRunning: Boolean,
+    isInFront: Boolean = false,
     isPinned: Boolean = false,
     pinnedCount: Int = 0,
     onClick: () -> Unit,
@@ -74,6 +75,8 @@ fun TaskbarIcon(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(if (isPressed) 0.85f else 1f, label = "icon_scale")
+    val indicatorWidth by
+        animateDpAsState(if (isInFront) 16.dp else 6.dp, label = "indicator_width")
     var iconCenterLocal by remember { mutableStateOf(Offset.Zero) }
     val contextMenuState = LocalContextMenuState.current
     val windowOffset = LocalWindowScreenOffset.current
@@ -227,34 +230,40 @@ fun TaskbarIcon(
                 )
             },
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            modifier =
+                Modifier.size(44.dp)
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                    }
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(
+                        MaterialTheme.colorScheme.onSurface.copy(
+                            alpha = if (isHovered) 0.08f else 0f
+                        )
+                    ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painter = BitmapPainter(appIconBitmap),
+                contentDescription = app.label,
+                modifier = Modifier.size(34.dp),
+            )
+        }
+
+        if (isRunning) {
             Box(
                 modifier =
-                    Modifier.size(36.dp)
-                        .graphicsLayer {
-                            scaleX = scale
-                            scaleY = scale
-                        }
-                        .clip(RoundedCornerShape(8.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Image(
-                    painter = BitmapPainter(appIconBitmap),
-                    contentDescription = app.label,
-                    modifier = Modifier.size(26.dp),
-                )
-            }
-
-            if (isRunning) {
-                Spacer(modifier = Modifier.height(1.dp))
-                Box(
-                    modifier =
-                        Modifier.width(4.dp)
-                            .height(4.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary)
-                )
-            }
+                    Modifier.align(Alignment.BottomCenter)
+                        .width(indicatorWidth)
+                        .height(3.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (isInFront) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+            )
         }
     }
 }

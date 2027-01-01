@@ -125,6 +125,10 @@ class TaskbarInteractor(
         viewModel.toggleNotificationPanel()
     }
 
+    fun onCalendarClick() {
+        viewModel.toggleCalendarPanel()
+    }
+
     fun onRevealTaskbar() {
         host.revealTaskbar()
     }

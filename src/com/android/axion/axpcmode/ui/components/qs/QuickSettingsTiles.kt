@@ -19,7 +19,6 @@ import androidx.compose.ui.draw.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.*
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.android.axion.axpcmode.services.QSTileData
 import com.android.axion.axpcmode.ui.tiles.TileIconMapping
@@ -52,77 +51,75 @@ fun QsTile(tileData: QSTileData, modifier: Modifier = Modifier, onClick: () -> U
 
     val pressScale by
         animateFloatAsState(
-            targetValue = if (isPressed) 0.9f else 1f,
+            targetValue = if (isPressed) 0.96f else 1f,
             animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
             label = "press_scale",
         )
 
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-        modifier =
-            modifier.fillMaxWidth().height(100.dp).graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
-            },
-    ) {
-        Box(
-            modifier =
-                Modifier.size(56.dp)
-                    .clip(CircleShape)
-                    .background(backgroundColor)
-                    .clickable(
-                        interactionSource = interactionSource,
-                        indication = null,
-                        enabled = !isUnavailable,
-                        onClick = onClick,
-                    ),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (tileData.isTransient) {
+    val cornerRadius by
+        animateDpAsState(targetValue = if (isActive) 20.dp else 32.dp, label = "tile_corner")
 
-                CircularProgressIndicator(
-                    modifier = Modifier.size(24.dp),
-                    color = contentColor,
-                    strokeWidth = 2.dp,
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(64.dp)
+                .graphicsLayer {
+                    scaleX = pressScale
+                    scaleY = pressScale
+                }
+                .clip(RoundedCornerShape(cornerRadius))
+                .background(backgroundColor)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    enabled = !isUnavailable,
+                    onClick = onClick,
                 )
-            } else if (customBitmap != null) {
-                Icon(
-                    bitmap = customBitmap,
-                    contentDescription = tileData.label,
-                    tint = contentColor,
-                    modifier = Modifier.size(24.dp),
-                )
-            } else {
-                Icon(
-                    icon,
-                    contentDescription = tileData.label,
-                    tint = contentColor,
-                    modifier = Modifier.size(24.dp),
+                .padding(horizontal = 18.dp),
+    ) {
+        if (tileData.isTransient) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(22.dp),
+                color = contentColor,
+                strokeWidth = 2.dp,
+            )
+        } else if (customBitmap != null) {
+            Icon(
+                bitmap = customBitmap,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(22.dp),
+            )
+        } else {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = tileData.label,
+                color = contentColor,
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.basicMarquee(),
+                maxLines = 1,
+            )
+            if (tileData.secondaryLabel.isNotEmpty()) {
+                Text(
+                    text = tileData.secondaryLabel,
+                    color = contentColor.copy(alpha = contentColor.alpha * 0.75f),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.basicMarquee(),
+                    maxLines = 1,
                 )
             }
         }
-
-        Text(
-            text = tileData.label,
-            color = MaterialTheme.colorScheme.onSurface,
-            style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier.width(80.dp).basicMarquee(),
-            maxLines = 1,
-            textAlign = TextAlign.Center,
-        )
-
-        Text(
-            text = tileData.secondaryLabel.ifEmpty { " " },
-            color =
-                MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                    alpha = if (tileData.secondaryLabel.isNotEmpty()) 0.7f else 0f
-                ),
-            style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier.width(80.dp).basicMarquee(),
-            maxLines = 1,
-            textAlign = TextAlign.Center,
-        )
     }
 }
 

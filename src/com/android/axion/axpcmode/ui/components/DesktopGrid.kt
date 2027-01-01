@@ -79,10 +79,11 @@ fun DesktopGrid(
     modifier: Modifier = Modifier,
 ) {
     LazyHorizontalGrid(
-        rows = GridCells.Adaptive(minSize = 84.dp),
+        rows = GridCells.Adaptive(minSize = 96.dp),
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 12.dp, top = 44.dp, end = 12.dp, bottom = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        reverseLayout = true,
+        contentPadding = PaddingValues(start = 12.dp, top = 48.dp, end = 12.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(apps) { app ->

@@ -266,10 +266,16 @@ class PanelOverlayManager(
                                     content()
                                 }
                             } else {
+                                val direction =
+                                    if (
+                                        gravity and Gravity.VERTICAL_GRAVITY_MASK == Gravity.TOP
+                                    ) -1 else 1
                                 val (enter, exit) =
                                     Pair(
-                                        slideInVertically(initialOffsetY = { it }) + fadeIn(),
-                                        slideOutVertically(targetOffsetY = { it }) + fadeOut(),
+                                        slideInVertically(initialOffsetY = { it * direction / 8 }) +
+                                            fadeIn(),
+                                        slideOutVertically(targetOffsetY = { it * direction / 8 }) +
+                                            fadeOut(),
                                     )
 
                                 AnimatedVisibility(

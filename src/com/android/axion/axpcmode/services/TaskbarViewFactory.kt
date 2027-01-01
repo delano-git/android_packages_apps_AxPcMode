@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.android.axion.axpcmode.ui.components.ContextMenuState
+import com.android.axion.axpcmode.ui.PcModeLauncherViewModel
+import com.android.axion.axpcmode.ui.components.DesktopStatusBar
 import com.android.axion.axpcmode.ui.components.GestureHintBar
 import com.android.axion.axpcmode.ui.components.LocalContextMenuState
 import com.android.axion.axpcmode.ui.components.LocalTargetDisplayId
@@ -70,11 +72,15 @@ class TaskbarViewFactory(
         isVisibleFlow: StateFlow<Boolean>,
         pinnedAppsFlow: StateFlow<List<AppInfo>>,
         runningAppsFlow: StateFlow<List<AppInfo>>,
+        topPackageFlow: StateFlow<String?>,
+        isStartMenuOpenFlow: StateFlow<Boolean>,
     ): ComposeView {
         return createComposeView {
             val isVisible by isVisibleFlow.collectAsState()
             val pinnedApps by pinnedAppsFlow.collectAsState()
             val runningApps by runningAppsFlow.collectAsState()
+            val topPackage by topPackageFlow.collectAsState()
+            val isStartMenuOpen by isStartMenuOpenFlow.collectAsState()
 
             val alpha by
                 animateFloatAsState(
@@ -116,18 +122,68 @@ class TaskbarViewFactory(
                     Taskbar(
                         pinnedApps = pinnedApps,
                         runningApps = runningApps,
+                        focusedPackage = topPackage,
+                        isStartMenuOpen = isStartMenuOpen,
                         onStartClick = { interactor.onStartClick() },
                         onAppClick = { app -> interactor.onAppClick(app) },
                         onBackClick = { interactor.onBackClick() },
                         onHomeClick = { interactor.onHomeClick() },
                         onRecentsClick = { interactor.onRecentsClick() },
-                        onImeClick = { interactor.onImeClick() },
-                        onMediaClick = { interactor.onMediaClick() },
-                        onQuickSettingsClick = { interactor.onQuickSettingsClick() },
-                        onNotificationClick = { interactor.onNotificationClick() },
                     )
                 }
             }
+        }
+    }
+
+    fun createStatusBar(
+        isVisibleFlow: StateFlow<Boolean>,
+        topPackageFlow: StateFlow<String?>,
+        mediaFlow: StateFlow<MediaSessionData?>,
+        vm: PcModeLauncherViewModel,
+    ): ComposeView {
+        return createComposeView {
+            val isVisible by isVisibleFlow.collectAsState()
+            val topPackage by topPackageFlow.collectAsState()
+            val media by mediaFlow.collectAsState()
+            val isCalendarOpen by vm.showCalendarPanel.collectAsState()
+            val isMediaOpen by vm.showMediaPlayer.collectAsState()
+            val isNotificationsOpen by vm.showNotificationPanel.collectAsState()
+            val isQuickSettingsOpen by vm.showQuickSettingsPanel.collectAsState()
+
+            val alpha by
+                animateFloatAsState(
+                    targetValue = if (isVisible) 1f else 0f,
+                    animationSpec = tween(300),
+                    label = "StatusBarAlpha",
+                )
+
+            DesktopStatusBar(
+                isOnDesktop = topPackage == null || topPackage == context.packageName,
+                hasMedia = media != null,
+                isCalendarOpen = isCalendarOpen,
+                isMediaOpen = isMediaOpen,
+                isNotificationsOpen = isNotificationsOpen,
+                isQuickSettingsOpen = isQuickSettingsOpen,
+                onClockClick = { interactor.onCalendarClick() },
+                onMediaClick = { interactor.onMediaClick() },
+                onNotificationClick = { interactor.onNotificationClick() },
+                onQuickSettingsClick = { interactor.onQuickSettingsClick() },
+                modifier =
+                    Modifier.graphicsLayer { this.alpha = alpha }
+                        .pointerInput(Unit) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    if (
+                                        event.type == PointerEventType.Press ||
+                                            event.type == PointerEventType.Move
+                                    ) {
+                                        interactor.onUserInteraction()
+                                    }
+                                }
+                            }
+                        },
+            )
         }
     }
 

@@ -62,8 +62,12 @@ import com.android.axion.axpcmode.ui.tiles.TileIconMapping
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun QuickSettingsPanel(viewModel: QuickSettingsViewModel, modifier: Modifier = Modifier, targetDisplayId: Int = Display.DEFAULT_DISPLAY) {
-    val context = LocalContext.current
+fun QuickSettingsPanel(
+    viewModel: QuickSettingsViewModel,
+    onExitPcMode: () -> Unit,
+    modifier: Modifier = Modifier,
+    targetDisplayId: Int = Display.DEFAULT_DISPLAY,
+) {
     val isAutoBrightness by viewModel.isAutoBrightness.collectAsState()
     val currentVolume by viewModel.volume.collectAsState()
     val maxVolume by viewModel.maxVolume.collectAsState()
@@ -77,19 +81,25 @@ fun QuickSettingsPanel(viewModel: QuickSettingsViewModel, modifier: Modifier = M
     }
 
     val configuration = LocalConfiguration.current
-    val safeMaxHeight = (configuration.screenHeightDp - 80).dp
+    val safeMaxHeight = (configuration.screenHeightDp - 116).dp
 
     Surface(
         modifier =
             modifier
                 .width(420.dp)
                 .heightIn(max = safeMaxHeight)
-                .padding(top = 12.dp, bottom = 12.dp, end = 12.dp),
+                .padding(start = 16.dp, top = 4.dp, bottom = 16.dp, end = 12.dp),
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainer,
         shadowElevation = 8.dp,
     ) {
-        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+        Column(modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 20.dp)) {
+            QuickSettingsHeader(
+                onEditClick = { viewModel.toggleEditMode() },
+                onExitPcMode = onExitPcMode,
+                targetDisplayId = targetDisplayId,
+            )
+
             BrightnessAndVolumeSliders(
                 sliderPosition = sliderPosition,
                 onSliderChange = { viewModel.updateBrightness(it) },
@@ -117,10 +127,10 @@ fun QuickSettingsPanel(viewModel: QuickSettingsViewModel, modifier: Modifier = M
                     ) { pageIndex ->
                         val pageTiles = tileChunks[pageIndex]
                         LazyVerticalGrid(
-                            columns = GridCells.Fixed(4),
+                            columns = GridCells.Fixed(2),
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                             userScrollEnabled = false,
                         ) {
                             items(8) { index ->
@@ -138,7 +148,7 @@ fun QuickSettingsPanel(viewModel: QuickSettingsViewModel, modifier: Modifier = M
                                     )
                                 } else {
 
-                                    Box(Modifier.fillMaxWidth().height(80.dp))
+                                    Box(Modifier.fillMaxWidth().height(64.dp))
                                 }
                             }
                         }
@@ -156,47 +166,60 @@ fun QuickSettingsPanel(viewModel: QuickSettingsViewModel, modifier: Modifier = M
             } else {
                 Box(Modifier.fillMaxWidth().height(100.dp))
             }
+        }
+    }
+}
 
-            Spacer(modifier = Modifier.height(8.dp))
+@Composable
+private fun QuickSettingsHeader(
+    onEditClick: () -> Unit,
+    onExitPcMode: () -> Unit,
+    targetDisplayId: Int,
+) {
+    val context = LocalContext.current
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(
-                    onClick = { viewModel.toggleEditMode() }
-                ) {
-                    Icon(
-                        Icons.Rounded.Edit,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onEditClick) {
+            Icon(
+                Icons.Rounded.Edit,
+                contentDescription = stringResource(R.string.edit_tiles),
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.onSurface,
+            )
+        }
 
-                IconButton(
-                    onClick = {
-                        try {
-                            val intent = Intent(Settings.ACTION_SETTINGS)
-                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            val opts = if (targetDisplayId != Display.DEFAULT_DISPLAY) {
-                                ActivityOptions.makeBasic().apply {
-                                    launchDisplayId = targetDisplayId
-                                }.toBundle()
-                            } else null
-                            context.startActivity(intent, opts)
-                        } catch (_: Exception) {
-                        }
-                    }
-                ) {
-                    Icon(
-                        Icons.Rounded.Settings,
-                        contentDescription = "Settings",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                    )
+        IconButton(
+            onClick = {
+                try {
+                    val intent = Intent(Settings.ACTION_SETTINGS)
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    val opts = if (targetDisplayId != Display.DEFAULT_DISPLAY) {
+                        ActivityOptions.makeBasic().apply {
+                            launchDisplayId = targetDisplayId
+                        }.toBundle()
+                    } else null
+                    context.startActivity(intent, opts)
+                } catch (_: Exception) {
                 }
             }
+        ) {
+            Icon(
+                Icons.Rounded.Settings,
+                contentDescription = stringResource(R.string.settings),
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+
+        Spacer(modifier = Modifier.weight(1f))
+
+        IconButton(onClick = onExitPcMode) {
+            Icon(
+                Icons.Rounded.DesktopAccessDisabled,
+                contentDescription = stringResource(R.string.exit_pc_mode),
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.onSurface,
+            )
         }
     }
 }

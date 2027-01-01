@@ -16,12 +16,6 @@
 
 package com.android.axion.axpcmode.ui
 
-import android.app.ActivityOptions
-import android.content.Context
-import android.content.Intent
-import android.util.Log
-import android.view.Display
-import android.view.inputmethod.InputMethodManager
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -37,98 +31,22 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.axion.axpcmode.R
-import com.android.axion.axpcmode.activities.PcModeLauncherActivity
-import com.android.axion.axpcmode.activities.SecondaryPcModeLauncherActivity
-import com.android.axion.axpcmode.activities.TasksOverviewActivity
 import com.android.axion.axpcmode.services.CalendarWeatherRepository
 import com.android.axion.axpcmode.services.MediaRepository
 import com.android.axion.axpcmode.ui.components.*
 import com.android.axion.axpcmode.ui.theme.AxPcModeTheme
-import com.android.axion.axpcmode.ui.windows.LocalTaskbarIconRegistry
-import com.android.axion.axpcmode.ui.windows.TaskbarIconRegistry
 import com.android.axion.axpcmode.utils.AppUtils
-
-@Composable
-fun OverlayTaskbar(
-    viewModel: PcModeLauncherViewModel,
-    contextMenuState: ContextMenuState,
-    taskbarRegistry: TaskbarIconRegistry,
-) {
-    val context = LocalContext.current
-    val displayId = LocalTargetDisplayId.current
-    val pinnedApps by viewModel.pinnedApps.collectAsState()
-    val runningApps by viewModel.runningApps.collectAsState()
-
-    var windowOffset by remember { mutableStateOf(Offset.Zero) }
-
-    AxPcModeTheme {
-        CompositionLocalProvider(
-            LocalContextMenuState provides contextMenuState,
-            LocalTaskbarIconRegistry provides taskbarRegistry,
-            LocalWindowScreenOffset provides windowOffset,
-        ) {
-            Box(
-                modifier =
-                    Modifier.fillMaxWidth().height(56.dp).onGloballyPositioned { coords ->
-                        windowOffset = coords.positionOnScreen()
-                    }
-            ) {
-                Taskbar(
-                    pinnedApps = pinnedApps,
-                    runningApps = runningApps,
-                    onStartClick = { viewModel.toggleStartMenu() },
-                    onBackClick = {
-                        try {
-                            Runtime.getRuntime().exec("input keyevent 4")
-                        } catch (e: Exception) {
-                            Log.e("OverlayTaskbar", "Failed to inject back key", e)
-                        }
-                    },
-                    onHomeClick = {
-                        val activityClass = if (displayId != Display.DEFAULT_DISPLAY)
-                            SecondaryPcModeLauncherActivity::class.java
-                        else PcModeLauncherActivity::class.java
-                        val intent = Intent(context, activityClass)
-                        intent.addFlags(
-                            Intent.FLAG_ACTIVITY_NEW_TASK or
-                                Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                                Intent.FLAG_ACTIVITY_SINGLE_TOP
-                        )
-                        context.startActivity(intent, displayOpts(displayId))
-                    },
-                    onRecentsClick = {
-                        val intent = Intent(context, TasksOverviewActivity::class.java)
-                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        context.startActivity(intent, displayOpts(displayId))
-                    },
-                    onImeClick = {
-                        val imm =
-                            context.getSystemService(Context.INPUT_METHOD_SERVICE)
-                                as InputMethodManager
-                        imm.showInputMethodPicker()
-                    },
-                    onAppClick = { app ->
-                        AppUtils.launchApp(context, app.packageName, app.className, displayId)
-                    },
-                    onNotificationClick = { viewModel.toggleNotificationPanel() },
-                    onQuickSettingsClick = { viewModel.toggleQuickSettingsPanel() },
-                    onMediaClick = { viewModel.toggleMediaPlayer() },
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
-            }
-        }
-    }
-}
 
 @Composable
 fun OverlayStartMenu(
     viewModel: PcModeLauncherViewModel,
     contextMenuState: ContextMenuState,
-    maxGridHeight: Dp = 400.dp,
+    maxHeight: Dp,
 ) {
     val context = LocalContext.current
     val displayId = LocalTargetDisplayId.current
@@ -137,6 +55,7 @@ fun OverlayStartMenu(
     val desktopApps by viewModel.desktopApps.collectAsState()
 
     var windowOffset by remember { mutableStateOf(Offset.Zero) }
+    val imeHeight = with(LocalDensity.current) { WindowInsets.ime.getBottom(this).toDp() }
 
     AxPcModeTheme {
         CompositionLocalProvider(
@@ -183,9 +102,11 @@ fun OverlayStartMenu(
                         viewModel.onRefreshPinnedApps?.invoke()
                         viewModel.dismissAllPanels()
                     },
+                    onDismiss = { viewModel.dismissAllPanels() },
                     onExitPcMode = { viewModel.onExitPcMode?.invoke() },
-                    maxGridHeight = maxGridHeight,
-                    modifier = Modifier.padding(6.dp),
+                    height = minOf(600.dp, maxHeight - imeHeight).coerceAtLeast(200.dp),
+                    modifier =
+                        Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
                 )
             }
         }
@@ -196,14 +117,14 @@ fun OverlayStartMenu(
 fun OverlayQuickSettings(viewModel: PcModeLauncherViewModel, qsViewModel: QuickSettingsViewModel) {
     AxPcModeTheme {
         Box(
-            contentAlignment = Alignment.BottomEnd,
+            contentAlignment = Alignment.TopEnd,
             modifier = Modifier.windowInsetsPadding(
                 WindowInsets.displayCutout.only(WindowInsetsSides.End)
             ),
         ) {
             QuickSettingsPanel(
                 viewModel = qsViewModel,
-                modifier = Modifier.padding(top = 6.dp, bottom = 6.dp, end = 12.dp),
+                onExitPcMode = { viewModel.onExitPcMode?.invoke() },
                 targetDisplayId = LocalTargetDisplayId.current,
             )
         }
@@ -215,7 +136,7 @@ fun OverlayQuickSettingsEditor(viewModel: QuickSettingsViewModel) {
     val qsTiles by viewModel.qsTiles.collectAsState()
     val availableTiles by viewModel.availableTiles.collectAsState()
     val configuration = LocalConfiguration.current
-    val safeMaxHeight = (configuration.screenHeightDp - 80).dp
+    val safeMaxHeight = (configuration.screenHeightDp - 116).dp
 
     AxPcModeTheme {
         Surface(
@@ -256,27 +177,32 @@ fun OverlayQuickSettingsEditor(viewModel: QuickSettingsViewModel) {
 }
 
 @Composable
-fun OverlayNotificationPanel(
-    viewModel: PcModeLauncherViewModel,
-    calendarWeatherRepository: CalendarWeatherRepository,
-) {
+fun OverlayNotificationPanel() {
     AxPcModeTheme {
         Box(
-            contentAlignment = Alignment.BottomEnd,
+            contentAlignment = Alignment.TopEnd,
             modifier = Modifier.windowInsetsPadding(
                 WindowInsets.displayCutout.only(WindowInsetsSides.End)
             ),
         ) {
-            Row(
-                verticalAlignment = Alignment.Bottom,
-                modifier = Modifier.padding(top = 6.dp, bottom = 6.dp, end = 12.dp),
-            ) {
-                CalendarWeatherPanel(
-                    repository = calendarWeatherRepository,
-                    modifier = Modifier.padding(end = 8.dp),
-                )
-                NotificationPanel()
-            }
+            NotificationPanel()
+        }
+    }
+}
+
+@Composable
+fun OverlayCalendarPanel(calendarWeatherRepository: CalendarWeatherRepository) {
+    AxPcModeTheme {
+        Box(
+            modifier = Modifier.windowInsetsPadding(
+                WindowInsets.displayCutout.only(WindowInsetsSides.Start)
+            ),
+        ) {
+            CalendarWeatherPanel(
+                repository = calendarWeatherRepository,
+                modifier =
+                    Modifier.padding(start = 12.dp, top = 4.dp, end = 16.dp, bottom = 16.dp),
+            )
         }
     }
 }
@@ -285,14 +211,14 @@ fun OverlayNotificationPanel(
 fun OverlayMediaPlayer(viewModel: PcModeLauncherViewModel, mediaRepository: MediaRepository) {
     AxPcModeTheme {
         Box(
-            contentAlignment = Alignment.BottomEnd,
+            contentAlignment = Alignment.TopEnd,
             modifier = Modifier.windowInsetsPadding(
                 WindowInsets.displayCutout.only(WindowInsetsSides.End)
             ),
         ) {
             MediaPlayerCard(
                 mediaRepository = mediaRepository,
-                modifier = Modifier.padding(start = 12.dp, top = 6.dp, bottom = 6.dp, end = 12.dp),
+                modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 16.dp, end = 12.dp),
             )
         }
     }
@@ -305,9 +231,4 @@ fun OverlayContextMenu(contextMenuState: ContextMenuState) {
             ContextMenuOverlay()
         }
     }
-}
-
-private fun displayOpts(displayId: Int): android.os.Bundle? {
-    if (displayId == Display.DEFAULT_DISPLAY) return null
-    return ActivityOptions.makeBasic().apply { launchDisplayId = displayId }.toBundle()
 }

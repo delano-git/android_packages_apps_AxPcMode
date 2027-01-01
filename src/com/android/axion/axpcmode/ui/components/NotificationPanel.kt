@@ -94,7 +94,7 @@ private val notifTransitions = transitions {
 fun NotificationPanel(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
-    val safeMaxHeight = (configuration.screenHeightDp - 80).dp
+    val safeMaxHeight = (configuration.screenHeightDp - 116).dp
 
     val groups =
         remember { derivedStateOf { NotificationRepository.getGroupedNotifications() } }.value
@@ -102,14 +102,14 @@ fun NotificationPanel(modifier: Modifier = Modifier) {
     Surface(
         modifier =
             modifier
-                .width(360.dp)
+                .width(388.dp)
                 .heightIn(max = safeMaxHeight)
-                .padding(top = 12.dp, bottom = 12.dp, end = 12.dp),
+                .padding(start = 16.dp, top = 4.dp, bottom = 16.dp, end = 12.dp),
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainer,
         shadowElevation = 8.dp,
     ) {
-        Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -156,7 +156,7 @@ fun NotificationPanel(modifier: Modifier = Modifier) {
 
             if (groups.isEmpty()) {
                 Box(
-                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    modifier = Modifier.fillMaxWidth().height(96.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -167,7 +167,7 @@ fun NotificationPanel(modifier: Modifier = Modifier) {
                 }
             } else {
                 LazyColumn(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f, fill = false),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(items = groups, key = { it.groupKey }) { group ->

@@ -24,6 +24,7 @@ import android.view.Gravity
 import android.view.WindowManager
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.unit.dp
+import com.android.axion.axpcmode.ui.OverlayCalendarPanel
 import com.android.axion.axpcmode.ui.OverlayContextMenu
 import com.android.axion.axpcmode.ui.OverlayMediaPlayer
 import com.android.axion.axpcmode.ui.OverlayNotificationPanel
@@ -34,6 +35,7 @@ import com.android.axion.axpcmode.ui.PanelOverlayManager
 import com.android.axion.axpcmode.ui.PcModeLauncherViewModel
 import com.android.axion.axpcmode.ui.QuickSettingsViewModel
 import com.android.axion.axpcmode.ui.components.ContextMenuState
+import com.android.axion.axpcmode.ui.components.STATUS_BAR_HEIGHT
 import com.android.axion.axpcmode.ui.components.taskbar.TaskPeekCard
 import com.android.axion.axpcmode.utils.AppUtils
 import com.android.axion.axpcmode.ui.components.taskbar.TaskPeekState
@@ -42,6 +44,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+
+private const val START_MENU_WINDOW_WIDTH_DP = 672
 
 class TaskbarPanelController(
     private val context: Context,
@@ -76,43 +80,27 @@ class TaskbarPanelController(
     fun init() {
         val metrics = resolveDisplayMetrics()
         val density = metrics.density
-        val screenWidthDp = metrics.widthPixels / density
-        val screenHeightPx = metrics.heightPixels
-
         val taskbarYOffsetPx = (56 * density).toInt()
-        val panelPaddingPx = (12 * density).toInt()
-        val maxPanelHeightPx = screenHeightPx - taskbarYOffsetPx - panelPaddingPx
-
-        val screenHeightDp = screenHeightPx / density
-        val aspectRatio = screenWidthDp / screenHeightDp.coerceAtLeast(1f)
-        val startMenuWidthRatio = when {
-            aspectRatio >= 1.9f -> 0.78f
-            aspectRatio >= 1.4f -> 0.68f
-            else -> 0.86f
-        }
-        val startMenuMaxWidthDp = (screenWidthDp * startMenuWidthRatio).coerceIn(440f, 920f)
-        val startMenuMaxWidthPx = (startMenuMaxWidthDp * density).toInt()
-
-        val startMenuGridOverheadDp = 196f
-        val startMenuGridBudgetDp = (maxPanelHeightPx / density - startMenuGridOverheadDp)
-            .coerceAtLeast(160f)
-        val startMenuGridMaxHeightDp = when {
-            screenHeightDp >= 900f -> 600f
-            screenHeightDp >= 700f -> 480f
-            screenHeightDp >= 520f -> 380f
-            else -> 280f
-        }.coerceAtMost(startMenuGridBudgetDp)
-
+        val statusBarOffsetPx = (STATUS_BAR_HEIGHT.value * density).toInt()
         val qsEditorWidthPx = (849 * density).toInt()
 
         scope.launch {
             vm.showStartMenu.collect { show ->
                 if (show) {
+                    val current = resolveDisplayMetrics()
+                    val startMenuWidthPx =
+                        (START_MENU_WINDOW_WIDTH_DP * density)
+                            .toInt()
+                            .coerceAtMost(current.widthPixels)
+                    val startMenuMaxHeightDp =
+                        (current.heightPixels - taskbarYOffsetPx - statusBarOffsetPx) / density -
+                            24f
+
                     panelOverlayManager.show(
                         id = "start_menu",
-                        content = { OverlayStartMenu(vm, contextMenuState, startMenuGridMaxHeightDp.dp) },
+                        content = { OverlayStartMenu(vm, contextMenuState, startMenuMaxHeightDp.dp) },
                         gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL,
-                        width = startMenuMaxWidthPx,
+                        width = startMenuWidthPx,
                         height = WindowManager.LayoutParams.WRAP_CONTENT,
                         y = taskbarYOffsetPx,
                         focusable = true,
@@ -135,10 +123,10 @@ class TaskbarPanelController(
                             panelOverlayManager.show(
                                 id = "quick_settings_editor",
                                 content = { OverlayQuickSettingsEditor(qsViewModel) },
-                                gravity = Gravity.BOTTOM or Gravity.END,
+                                gravity = Gravity.TOP or Gravity.END,
                                 width = qsEditorWidthPx,
                                 height = WindowManager.LayoutParams.WRAP_CONTENT,
-                                y = taskbarYOffsetPx,
+                                y = statusBarOffsetPx,
                                 focusable = true,
                                 onOutsideClick = {
                                     qsViewModel.toggleEditMode()
@@ -150,10 +138,10 @@ class TaskbarPanelController(
                             panelOverlayManager.show(
                                 id = "quick_settings",
                                 content = { OverlayQuickSettings(vm, qsViewModel) },
-                                gravity = Gravity.BOTTOM or Gravity.END,
+                                gravity = Gravity.TOP or Gravity.END,
                                 width = WindowManager.LayoutParams.WRAP_CONTENT,
                                 height = WindowManager.LayoutParams.WRAP_CONTENT,
-                                y = taskbarYOffsetPx,
+                                y = statusBarOffsetPx,
                                 onOutsideClick = { vm.dismissAllPanels(fromOutside = true) },
                             )
                         }
@@ -170,15 +158,33 @@ class TaskbarPanelController(
                 if (show) {
                     panelOverlayManager.show(
                         id = "notifications",
-                        content = { OverlayNotificationPanel(vm, calendarWeatherRepository) },
-                        gravity = Gravity.BOTTOM or Gravity.END,
+                        content = { OverlayNotificationPanel() },
+                        gravity = Gravity.TOP or Gravity.END,
                         width = WindowManager.LayoutParams.WRAP_CONTENT,
                         height = WindowManager.LayoutParams.WRAP_CONTENT,
-                        y = taskbarYOffsetPx,
+                        y = statusBarOffsetPx,
                         onOutsideClick = { vm.dismissAllPanels(fromOutside = true) },
                     )
                 } else {
                     panelOverlayManager.hide("notifications")
+                }
+            }
+        }
+
+        scope.launch {
+            vm.showCalendarPanel.collect { show ->
+                if (show) {
+                    panelOverlayManager.show(
+                        id = "calendar",
+                        content = { OverlayCalendarPanel(calendarWeatherRepository) },
+                        gravity = Gravity.TOP or Gravity.START,
+                        width = WindowManager.LayoutParams.WRAP_CONTENT,
+                        height = WindowManager.LayoutParams.WRAP_CONTENT,
+                        y = statusBarOffsetPx,
+                        onOutsideClick = { vm.dismissAllPanels(fromOutside = true) },
+                    )
+                } else {
+                    panelOverlayManager.hide("calendar")
                 }
             }
         }
@@ -189,10 +195,10 @@ class TaskbarPanelController(
                     panelOverlayManager.show(
                         id = "media_player",
                         content = { OverlayMediaPlayer(vm, mediaRepository) },
-                        gravity = Gravity.BOTTOM or Gravity.END,
+                        gravity = Gravity.TOP or Gravity.END,
                         width = WindowManager.LayoutParams.WRAP_CONTENT,
                         height = WindowManager.LayoutParams.WRAP_CONTENT,
-                        y = taskbarYOffsetPx,
+                        y = statusBarOffsetPx,
                         onOutsideClick = { vm.dismissAllPanels(fromOutside = true) },
                     )
                 } else {

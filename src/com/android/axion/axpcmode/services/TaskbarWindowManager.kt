@@ -34,8 +34,9 @@ class TaskbarWindowManager(
     private val windowManager: WindowManager = resolveWindowManager(context, targetDisplayId)
     private var taskbarView: View? = null
     private var hintView: View? = null
+    private var statusBarView: View? = null
 
-    private fun createLayoutParams(isHint: Boolean) =
+    private fun createLayoutParams(isHint: Boolean, isStatusBar: Boolean = false) =
         WindowManager.LayoutParams().apply {
             type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
             width =
@@ -43,7 +44,8 @@ class TaskbarWindowManager(
                 else WindowManager.LayoutParams.MATCH_PARENT
             height = WindowManager.LayoutParams.WRAP_CONTENT
             format = PixelFormat.TRANSLUCENT
-            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            gravity =
+                (if (isStatusBar) Gravity.TOP else Gravity.BOTTOM) or Gravity.CENTER_HORIZONTAL
             flags =
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                     WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
@@ -55,7 +57,12 @@ class TaskbarWindowManager(
             softInputMode =
                 WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING or
                     WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
-            title = if (isHint) "AxGestureHint" else "AxTaskbar"
+            title =
+                when {
+                    isHint -> "AxGestureHint"
+                    isStatusBar -> "AxStatusBar"
+                    else -> "AxTaskbar"
+                }
             windowAnimations = 0
         }
 
@@ -66,6 +73,16 @@ class TaskbarWindowManager(
             taskbarView = view
         } catch (e: Exception) {
             Log.e("TaskbarWindowManager", "Failed to add taskbar view: ${e.message}")
+        }
+    }
+
+    fun addStatusBarView(view: ComposeView) {
+        if (statusBarView != null) return
+        try {
+            windowManager.addView(view, createLayoutParams(isHint = false, isStatusBar = true))
+            statusBarView = view
+        } catch (e: Exception) {
+            Log.e("TaskbarWindowManager", "Failed to add status bar view: ${e.message}")
         }
     }
 
@@ -90,6 +107,17 @@ class TaskbarWindowManager(
         taskbarView = null
     }
 
+    fun removeStatusBarView() {
+        statusBarView?.let { view ->
+            try {
+                windowManager.removeViewImmediate(view)
+            } catch (e: Exception) {
+                Log.e("TaskbarWindowManager", "Failed to remove status bar view: ${e.message}")
+            }
+        }
+        statusBarView = null
+    }
+
     fun removeHintView() {
         hintView?.let { view ->
             try {
@@ -102,6 +130,8 @@ class TaskbarWindowManager(
     }
 
     fun setTaskbarTouchable(touchable: Boolean) = updateTouchable(taskbarView, touchable)
+
+    fun setStatusBarTouchable(touchable: Boolean) = updateTouchable(statusBarView, touchable)
 
     fun setHintTouchable(touchable: Boolean) = updateTouchable(hintView, touchable)
 

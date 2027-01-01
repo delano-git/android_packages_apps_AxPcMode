@@ -16,10 +16,11 @@
 
 package com.android.axion.axpcmode.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
@@ -29,26 +30,21 @@ import androidx.compose.ui.unit.dp
 import com.android.axion.axpcmode.ui.components.taskbar.*
 import com.android.axion.axpcmode.utils.AppInfo
 
-private const val MAX_VISIBLE_TASKS = 4
-private val MAX_TASKS_WIDTH = (MAX_VISIBLE_TASKS * 48 + (MAX_VISIBLE_TASKS - 1) * 4).dp
+private val NAVIGATION_WIDTH = 132.dp
 
 @Composable
 fun Taskbar(
     pinnedApps: List<AppInfo>,
     runningApps: List<AppInfo>,
+    focusedPackage: String?,
+    isStartMenuOpen: Boolean,
     onStartClick: () -> Unit,
     onAppClick: (AppInfo) -> Unit,
     onBackClick: () -> Unit,
     onHomeClick: () -> Unit,
     onRecentsClick: () -> Unit,
-    onImeClick: () -> Unit,
-    onMediaClick: () -> Unit,
-    onQuickSettingsClick: () -> Unit,
-    onNotificationClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val systemState = rememberTaskbarSystemState()
-
     val pinnedPackageNames = remember(pinnedApps) { pinnedApps.map { it.packageName }.toSet() }
     val unpinnedRunningApps =
         remember(runningApps, pinnedPackageNames) {
@@ -56,79 +52,104 @@ fun Taskbar(
         }
 
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.95f),
-        shadowElevation = 8.dp,
-        shape = RoundedCornerShape(12.dp),
-        modifier = modifier.fillMaxWidth().height(56.dp)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.97f),
+        modifier = modifier.fillMaxWidth().height(56.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxSize()
-                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
-                .padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        BoxWithConstraints(
+            modifier =
+                Modifier.fillMaxSize()
+                    .windowInsetsPadding(
+                        WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
+                    )
+                    .padding(horizontal = 8.dp)
         ) {
+            val appsMaxWidth = (maxWidth - NAVIGATION_WIDTH * 2).coerceAtLeast(160.dp)
+
             TaskbarNavigation(
                 onBackClick = onBackClick,
                 onHomeClick = onHomeClick,
                 onRecentsClick = onRecentsClick,
+                modifier = Modifier.align(Alignment.CenterStart),
             )
 
-            TaskbarDivider()
-
             Row(
-                modifier = Modifier.weight(1f),
+                modifier =
+                    Modifier.align(Alignment.Center).fillMaxHeight().widthIn(max = appsMaxWidth),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                TaskbarIconButton(onClick = onStartClick, hasBackground = true) {
-                    AxionLogo(modifier = Modifier.size(22.dp))
-                }
+                StartButton(isOpen = isStartMenuOpen, onClick = onStartClick)
 
-                TaskbarDivider()
+                if (pinnedApps.isNotEmpty() || unpinnedRunningApps.isNotEmpty()) {
+                    TaskbarDivider()
+                }
 
                 Row(
                     modifier =
-                        Modifier.widthIn(max = MAX_TASKS_WIDTH)
-                            .horizontalScroll(rememberScrollState()),
+                        Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState()),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     pinnedApps.forEach { app ->
                         val runningTask = runningApps.find { it.packageName == app.packageName }
                         val appToUse = runningTask ?: app
-                        val isRunning = runningTask != null
 
                         TaskbarIcon(
                             app = appToUse,
-                            isRunning = isRunning,
+                            isRunning = runningTask != null,
+                            isInFront = appToUse.packageName == focusedPackage,
                             isPinned = true,
                             pinnedCount = pinnedApps.size,
                             onClick = { onAppClick(appToUse) },
                         )
                     }
 
-                    if (unpinnedRunningApps.isNotEmpty()) {
-                        unpinnedRunningApps.forEach { app ->
-                            TaskbarIcon(
-                                app = app,
-                                isRunning = true,
-                                isPinned = false,
-                                pinnedCount = pinnedApps.size,
-                                onClick = { onAppClick(app) },
-                            )
-                        }
+                    if (pinnedApps.isNotEmpty() && unpinnedRunningApps.isNotEmpty()) {
+                        TaskbarDivider()
+                    }
+
+                    unpinnedRunningApps.forEach { app ->
+                        TaskbarIcon(
+                            app = app,
+                            isRunning = true,
+                            isInFront = app.packageName == focusedPackage,
+                            isPinned = false,
+                            pinnedCount = pinnedApps.size,
+                            onClick = { onAppClick(app) },
+                        )
                     }
                 }
             }
+        }
+    }
+}
 
-            TaskbarDivider()
+@Composable
+private fun StartButton(isOpen: Boolean, onClick: () -> Unit) {
+    val containerColor by
+        animateColorAsState(
+            if (isOpen) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.secondaryContainer,
+            label = "start_container",
+        )
+    val contentColor by
+        animateColorAsState(
+            if (isOpen) MaterialTheme.colorScheme.onPrimary
+            else MaterialTheme.colorScheme.onSecondaryContainer,
+            label = "start_content",
+        )
 
-            TaskbarSystemTray(
-                state = systemState,
-                onMediaClick = onMediaClick,
-                onQuickSettingsClick = onQuickSettingsClick,
-                onNotificationClick = onNotificationClick,
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = containerColor,
+        modifier = Modifier.size(width = 60.dp, height = 38.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            AxionLogo(
+                modifier = Modifier.size(20.dp),
+                backgroundColor = contentColor,
+                letterColor = containerColor,
             )
         }
     }

@@ -32,17 +32,11 @@ fun BrightnessAndVolumeSliders(
                 modifier = Modifier.size(20.dp),
             )
             Spacer(modifier = Modifier.width(12.dp))
-            Slider(
+            ThickSlider(
                 value = sliderPosition,
                 onValueChange = onSliderChange,
                 onValueChangeFinished = onSliderChangeFinished,
                 modifier = Modifier.weight(1f),
-                colors =
-                    SliderDefaults.colors(
-                        thumbColor = MaterialTheme.colorScheme.primary,
-                        activeTrackColor = MaterialTheme.colorScheme.primary,
-                        inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-                    ),
             )
             Spacer(modifier = Modifier.width(8.dp))
             IconButton(onClick = onAutoBrightnessToggle) {
@@ -70,23 +64,44 @@ fun BrightnessAndVolumeSliders(
                 modifier = Modifier.size(20.dp),
             )
             Spacer(modifier = Modifier.width(12.dp))
-            Slider(
-                value = currentVolume / maxVolume,
+            ThickSlider(
+                value = if (maxVolume > 0f) currentVolume / maxVolume else 0f,
                 onValueChange = { onVolumeChange(it * maxVolume) },
                 modifier = Modifier.weight(1f),
-                colors =
-                    SliderDefaults.colors(
-                        thumbColor = MaterialTheme.colorScheme.primary,
-                        activeTrackColor = MaterialTheme.colorScheme.primary,
-                        inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-                    ),
             )
         }
-
-        HorizontalDivider(
-            modifier = Modifier.padding(bottom = 12.dp, top = 4.dp),
-            thickness = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-        )
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ThickSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    onValueChangeFinished: (() -> Unit)? = null,
+) {
+    val colors =
+        SliderDefaults.colors(
+            thumbColor = MaterialTheme.colorScheme.primary,
+            activeTrackColor = MaterialTheme.colorScheme.primary,
+            inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+        )
+
+    Slider(
+        value = value,
+        onValueChange = onValueChange,
+        onValueChangeFinished = onValueChangeFinished,
+        modifier = modifier,
+        colors = colors,
+        track = { sliderState ->
+            SliderDefaults.Track(
+                sliderState = sliderState,
+                modifier = Modifier.height(32.dp),
+                colors = colors,
+                trackCornerSize = 12.dp,
+                drawStopIndicator = null,
+            )
+        },
+    )
 }

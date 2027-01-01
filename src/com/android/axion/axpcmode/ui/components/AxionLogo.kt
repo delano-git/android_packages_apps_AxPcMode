@@ -4,14 +4,16 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Fill
 
 @Composable
-fun AxionLogo(modifier: Modifier = Modifier) {
-    val backgroundColor = MaterialTheme.colorScheme.onSurface
-    val letterColor = MaterialTheme.colorScheme.surfaceContainer
-
+fun AxionLogo(
+    modifier: Modifier = Modifier,
+    backgroundColor: Color = MaterialTheme.colorScheme.onSurface,
+    letterColor: Color = MaterialTheme.colorScheme.surfaceContainer,
+) {
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height

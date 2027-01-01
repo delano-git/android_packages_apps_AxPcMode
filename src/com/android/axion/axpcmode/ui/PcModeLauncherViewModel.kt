@@ -42,6 +42,9 @@ class PcModeLauncherViewModel @Inject constructor(
     private val _showNotificationPanel = MutableStateFlow(false)
     val showNotificationPanel: StateFlow<Boolean> = _showNotificationPanel.asStateFlow()
 
+    private val _showCalendarPanel = MutableStateFlow(false)
+    val showCalendarPanel: StateFlow<Boolean> = _showCalendarPanel.asStateFlow()
+
     private val _showQuickSettingsPanel = MutableStateFlow(false)
     val showQuickSettingsPanel: StateFlow<Boolean> = _showQuickSettingsPanel.asStateFlow()
 
@@ -86,6 +89,15 @@ class PcModeLauncherViewModel @Inject constructor(
         val newState = !_showNotificationPanel.value
         dismissAllPanels()
         _showNotificationPanel.value = newState
+    }
+
+    fun toggleCalendarPanel() {
+        val now = System.currentTimeMillis()
+        if (now - lastDismissTime < 200) return
+
+        val newState = !_showCalendarPanel.value
+        dismissAllPanels()
+        _showCalendarPanel.value = newState
     }
 
     fun toggleQuickSettingsPanel() {
@@ -149,6 +161,7 @@ class PcModeLauncherViewModel @Inject constructor(
         }
         _showStartMenu.value = false
         _showNotificationPanel.value = false
+        _showCalendarPanel.value = false
         _showQuickSettingsPanel.value = false
         _showMediaPlayer.value = false
         _showTasksOverview.value = false
@@ -178,6 +191,7 @@ class PcModeLauncherViewModel @Inject constructor(
     fun isAnyPanelShowing(): Boolean {
         return _showStartMenu.value ||
             _showNotificationPanel.value ||
+            _showCalendarPanel.value ||
             _showQuickSettingsPanel.value ||
             _showMediaPlayer.value ||
             _showTasksOverview.value

@@ -19,6 +19,7 @@ package com.android.axion.axpcmode.ui.components.taskbar
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +28,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import com.android.axion.platform.AxFeatureState
 import com.android.axion.platform.AxPlatformClient
 import com.android.axion.platform.AxPlatformFeature
@@ -54,6 +56,7 @@ class TaskbarSystemState(
 
 @Composable
 fun rememberTaskbarSystemState(): TaskbarSystemState {
+    val context = LocalContext.current
     val client = remember { AxPlatformClient.getInstance() }
 
     var wifiLevel by remember { mutableIntStateOf(0) }
@@ -118,9 +121,12 @@ fun rememberTaskbarSystemState(): TaskbarSystemState {
     LaunchedEffect(Unit) {
         while (true) {
             val now = Calendar.getInstance()
-            currentTime = SimpleDateFormat("HH:mm", Locale.getDefault()).format(now.time)
-            currentDate = SimpleDateFormat("EEE, dd MMM", Locale.getDefault()).format(now.time)
-            delay(60000)
+            val locale = Locale.getDefault()
+            val timePattern = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm"
+            val datePattern = DateFormat.getBestDateTimePattern(locale, "EEEMMMd")
+            currentTime = SimpleDateFormat(timePattern, locale).format(now.time)
+            currentDate = SimpleDateFormat(datePattern, locale).format(now.time)
+            delay(60000 - now.timeInMillis % 60000)
         }
     }
 

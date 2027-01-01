@@ -156,6 +156,7 @@ abstract class BaseTaskbarService : Service(), TaskbarHost {
     private fun showTaskbarOverlay() {
         if (windowHelper.getTaskbarView() != null) {
             windowHelper.removeTaskbarView()
+            windowHelper.removeStatusBarView()
             windowHelper.removeHintView()
         }
 
@@ -174,10 +175,19 @@ abstract class BaseTaskbarService : Service(), TaskbarHost {
             isVisibleFlow = _isTaskbarVisible.asStateFlow(),
             pinnedAppsFlow = vm.pinnedApps,
             runningAppsFlow = vm.runningApps,
+            topPackageFlow = appRepository.topTaskPackage,
+            isStartMenuOpenFlow = vm.showStartMenu,
+        )
+        val statusBarView = factory.createStatusBar(
+            isVisibleFlow = _isTaskbarVisible.asStateFlow(),
+            topPackageFlow = appRepository.topTaskPackage,
+            mediaFlow = mediaRepository.activeSession,
+            vm = vm,
         )
         val hintView = factory.createHint(isVisibleFlow = _isTaskbarVisible.asStateFlow())
 
         windowHelper.addTaskbarView(taskbarView)
+        windowHelper.addStatusBarView(statusBarView)
         windowHelper.addHintView(hintView)
 
         MousePadActivity.cursorBringToFrontCallback?.invoke()
@@ -185,6 +195,7 @@ abstract class BaseTaskbarService : Service(), TaskbarHost {
         serviceScope.launch {
             _isTaskbarVisible.collect { visible ->
                 windowHelper.setTaskbarTouchable(visible)
+                windowHelper.setStatusBarTouchable(visible)
                 windowHelper.setHintTouchable(!visible)
             }
         }
@@ -300,6 +311,7 @@ abstract class BaseTaskbarService : Service(), TaskbarHost {
             densityDisplayListener = null
 
             windowHelper.removeTaskbarView()
+            windowHelper.removeStatusBarView()
             windowHelper.removeHintView()
         } catch (e: Exception) {
         }
