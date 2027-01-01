@@ -82,9 +82,7 @@ class TaskbarWindowManager(
     fun removeTaskbarView() {
         taskbarView?.let { view ->
             try {
-                if (view.isAttachedToWindow) {
-                    windowManager.removeViewImmediate(view)
-                }
+                windowManager.removeViewImmediate(view)
             } catch (e: Exception) {
                 Log.e("TaskbarWindowManager", "Failed to remove taskbar view: ${e.message}")
             }
@@ -95,9 +93,7 @@ class TaskbarWindowManager(
     fun removeHintView() {
         hintView?.let { view ->
             try {
-                if (view.isAttachedToWindow) {
-                    windowManager.removeViewImmediate(view)
-                }
+                windowManager.removeViewImmediate(view)
             } catch (e: Exception) {
                 Log.e("TaskbarWindowManager", "Failed to remove hint view: ${e.message}")
             }
