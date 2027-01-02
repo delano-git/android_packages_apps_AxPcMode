@@ -77,9 +77,14 @@ class TaskPeekState {
 
 val LocalTaskPeekState = staticCompositionLocalOf { TaskPeekState() }
 
-suspend fun fetchTaskThumbnail(taskId: Int): Bitmap? = withContext(Dispatchers.IO) {
+suspend fun fetchTaskThumbnail(
+    taskId: Int,
+    isVisible: Boolean = false,
+): Bitmap? = withContext(Dispatchers.IO) {
     try {
-        val snapshot = ActivityTaskManager.getService().getTaskSnapshot(taskId, true)
+        val atm = ActivityTaskManager.getService()
+        val snapshot = (if (isVisible) atm.takeTaskSnapshot(taskId, false) else null)
+            ?: atm.getTaskSnapshot(taskId, true)
             ?: return@withContext null
         val buffer = snapshot.hardwareBuffer ?: return@withContext null
         val bitmap = Bitmap.wrapHardwareBuffer(buffer, snapshot.colorSpace)

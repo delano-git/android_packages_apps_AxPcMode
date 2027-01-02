@@ -16,6 +16,7 @@
 
 package com.android.axion.axpcmode.activities
 
+import android.content.Intent
 import android.graphics.Path as AndroidPath
 import android.graphics.PathMeasure
 import android.os.Bundle
@@ -223,6 +224,11 @@ class PcModeLauncherActivity : Hilt_PcModeLauncherActivity() {
                 drawPath(path = aPath, color = letterColor.copy(alpha = fillAlpha * alpha))
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        viewModel.dismissAllPanels()
     }
 
     override fun onResume() {

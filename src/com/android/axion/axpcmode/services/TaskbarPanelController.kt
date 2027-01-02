@@ -31,6 +31,7 @@ import com.android.axion.axpcmode.ui.OverlayNotificationPanel
 import com.android.axion.axpcmode.ui.OverlayQuickSettings
 import com.android.axion.axpcmode.ui.OverlayQuickSettingsEditor
 import com.android.axion.axpcmode.ui.OverlayStartMenu
+import com.android.axion.axpcmode.ui.OverlayTasksOverview
 import com.android.axion.axpcmode.ui.PanelOverlayManager
 import com.android.axion.axpcmode.ui.PcModeLauncherViewModel
 import com.android.axion.axpcmode.ui.QuickSettingsViewModel
@@ -108,6 +109,23 @@ class TaskbarPanelController(
                     )
                 } else {
                     panelOverlayManager.hide("start_menu")
+                }
+            }
+        }
+
+        scope.launch {
+            vm.showTasksOverview.collect { show ->
+                if (show) {
+                    panelOverlayManager.show(
+                        id = "tasks_overview",
+                        content = { OverlayTasksOverview(vm) },
+                        gravity = Gravity.TOP,
+                        height = resolveDisplayMetrics().heightPixels - taskbarYOffsetPx,
+                        focusable = true,
+                        fadeOnly = true,
+                    )
+                } else {
+                    panelOverlayManager.hide("tasks_overview")
                 }
             }
         }
@@ -246,6 +264,7 @@ class TaskbarPanelController(
                                         onLaunch = {
                                             AppUtils.launchApp(context, app.packageName, app.className, targetDisplayId)
                                             peekState.dismiss()
+                                            vm.dismissAllPanels()
                                         },
                                     )
                                 }

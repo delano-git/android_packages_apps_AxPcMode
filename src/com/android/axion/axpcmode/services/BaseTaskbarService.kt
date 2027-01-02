@@ -114,6 +114,10 @@ abstract class BaseTaskbarService : Service(), TaskbarHost {
             appRepository.topTaskPackage.collect { pkg -> resetAutoHideTimer(pkg) }
         }
 
+        serviceScope.launch {
+            vm.showTasksOverview.collect { show -> if (show) revealTaskbar() }
+        }
+
         setupDensityListener(targetDisplayId)
 
         notificationHelper.createNotificationChannel()

@@ -84,6 +84,7 @@ class PanelOverlayManager(
         focusable: Boolean = false,
         onOutsideClick: (() -> Unit)? = null,
         noAnimation: Boolean = false,
+        fadeOnly: Boolean = false,
     ) {
 
         hideJobs[id]?.cancel()
@@ -167,7 +168,7 @@ class PanelOverlayManager(
         visibilityStates[id] = visibility
         gravities[id] = gravity
 
-        val composeView = createComposeView(content, visibility, gravity, noAnimation)
+        val composeView = createComposeView(content, visibility, gravity, noAnimation, fadeOnly)
         composeView.tag = onOutsideClick
 
         try {
@@ -241,6 +242,7 @@ class PanelOverlayManager(
         visibilityState: MutableStateFlow<Boolean>,
         gravity: Int,
         noAnimation: Boolean = false,
+        fadeOnly: Boolean = false,
     ): ComposeView {
         return ComposeView(context).apply {
             repeatWhenAttached {
@@ -271,7 +273,8 @@ class PanelOverlayManager(
                                         gravity and Gravity.VERTICAL_GRAVITY_MASK == Gravity.TOP
                                     ) -1 else 1
                                 val (enter, exit) =
-                                    Pair(
+                                    if (fadeOnly) Pair(fadeIn(), fadeOut())
+                                    else Pair(
                                         slideInVertically(initialOffsetY = { it * direction / 8 }) +
                                             fadeIn(),
                                         slideOutVertically(targetOffsetY = { it * direction / 8 }) +

@@ -28,7 +28,6 @@ import android.view.KeyEvent
 import android.view.inputmethod.InputMethodManager
 import com.android.axion.axpcmode.activities.PcModeLauncherActivity
 import com.android.axion.axpcmode.activities.SecondaryPcModeLauncherActivity
-import com.android.axion.axpcmode.activities.TasksOverviewActivity
 import com.android.axion.axpcmode.ui.PcModeLauncherViewModel
 import com.android.axion.axpcmode.utils.AppInfo
 import com.android.axion.axpcmode.utils.AppUtils
@@ -58,21 +57,16 @@ class TaskbarInteractor(
     }
 
     fun onAppClick(app: AppInfo) {
+        viewModel.dismissAllPanels()
         AppUtils.launchApp(context, app.packageName, app.className, targetDisplayId)
     }
 
     fun onRecentsClick() {
-        host.hideTaskbarImmediately()
-        try {
-            val intent = Intent(context, TasksOverviewActivity::class.java)
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            context.startActivity(intent, makeDisplayOptions())
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to launch recents: ${e.message}")
-        }
+        viewModel.toggleTasksOverview()
     }
 
     fun onHomeClick() {
+        viewModel.dismissAllPanels()
         if (viewModel.closeWallpaperSettingsIfOpen()) return
 
         try {
@@ -92,6 +86,10 @@ class TaskbarInteractor(
     }
 
     fun onBackClick() {
+        if (viewModel.showTasksOverview.value) {
+            viewModel.dismissAllPanels()
+            return
+        }
         if (viewModel.closeWallpaperSettingsIfOpen()) return
 
         try {

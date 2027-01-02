@@ -41,6 +41,10 @@ import com.android.axion.axpcmode.services.MediaRepository
 import com.android.axion.axpcmode.ui.components.*
 import com.android.axion.axpcmode.ui.theme.AxPcModeTheme
 import com.android.axion.axpcmode.utils.AppUtils
+import com.android.axion.axpcmode.utils.OverviewTask
+import com.android.axion.axpcmode.utils.OverviewTasks
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun OverlayStartMenu(
@@ -109,6 +113,47 @@ fun OverlayStartMenu(
                         Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
                 )
             }
+        }
+    }
+}
+
+@Composable
+fun OverlayTasksOverview(viewModel: PcModeLauncherViewModel) {
+    val context = LocalContext.current
+    val displayId = LocalTargetDisplayId.current
+    val runningApps by viewModel.runningApps.collectAsState()
+    val wallpaper by viewModel.wallpaperBitmap.collectAsState()
+
+    var closedTaskIds by remember { mutableStateOf(emptySet<Int>()) }
+    val loadedTasks by
+        produceState<List<OverviewTask>?>(initialValue = null, runningApps, displayId) {
+            value = withContext(Dispatchers.IO) { OverviewTasks.load(context, displayId) }
+        }
+    val tasks =
+        remember(loadedTasks, closedTaskIds) {
+            loadedTasks?.filter { it.app.taskId !in closedTaskIds }
+        }
+
+    AxPcModeTheme {
+        if (tasks != null) {
+            TasksOverviewPanel(
+                tasks = tasks,
+                wallpaper = wallpaper,
+                onTaskClick = { task ->
+                    OverviewTasks.bringToFront(context, task, displayId)
+                    viewModel.dismissAllPanels()
+                },
+                onTaskClose = { task ->
+                    closedTaskIds = closedTaskIds + task.app.taskId
+                    OverviewTasks.close(task)
+                    if (tasks.size == 1) viewModel.dismissAllPanels()
+                },
+                onClearAll = {
+                    tasks.forEach { OverviewTasks.close(it) }
+                    viewModel.dismissAllPanels()
+                },
+                onDismiss = { viewModel.dismissAllPanels() },
+            )
         }
     }
 }
